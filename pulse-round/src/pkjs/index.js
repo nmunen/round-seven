@@ -1,5 +1,5 @@
 var key = 'pulse.round.v1';
-var defaults = {Title:'Pebble', Base:0, Accent:0, ShowSteps:1};
+var defaults = {Title:'Pebble', Base:0, Accent:0, ShowSteps:1, Rim:1};
 // Preserve the original IDs for black and white.
 var bases = {0:['Black','ブラック'], 4:['White','ホワイト']};
 var accents = {0:['Lime','ライム'],1:['Cyan','シアン'],2:['Blue','ブルー'],
@@ -9,13 +9,16 @@ function valid(s) {
   return s && typeof s.Title === 'string' && /^[ -~]{0,10}$/.test(s.Title) &&
     typeof s.Base === 'number' && !!bases[s.Base] &&
     typeof s.Accent === 'number' && !!accents[s.Accent] &&
+    (s.Rim === 0 || s.Rim === 1) &&
     (s.ShowSteps === 0 || s.ShowSteps === 1);
 }
 function load() {
   try {
     var s = JSON.parse(localStorage.getItem(key));
-    if (s && ([1,2,3,5].indexOf(s.Base) !== -1 || s.Accent === 3)) {
+    if (s && (s.Bar !== undefined || [undefined,2,3].indexOf(s.Rim) !== -1 || [1,2,3,5].indexOf(s.Base) !== -1 || s.Accent === 3)) {
       if ([1,2,3,5].indexOf(s.Base) !== -1) s.Base = s.Base === 5 ? 4 : 0;
+      delete s.Bar;
+      if ([undefined,2,3].indexOf(s.Rim) !== -1) s.Rim = defaults.Rim;
       if (s.Accent === 3) s.Accent = defaults.Accent;
       if (valid(s)) localStorage.setItem(key,JSON.stringify(s));
     }
@@ -47,6 +50,7 @@ function page(s) {
     '<small>'+text('Up to 10 ASCII characters. Leave blank to hide.','半角英数字・記号で10文字まで。空欄で非表示。')+'</small>'+
     select('base',text('Background','背景色'),bases,s.Base)+select('accent',text('Accent color','アクセントカラー'),accents,s.Accent)+
     '<small>'+text('Text and accent colors are darker on white.','白背景では、文字と差し色が濃くなります。')+'</small>'+
+    '<label><input type="checkbox" id="rim"'+(s.Rim?' checked':'')+'>'+text('Show ring','リングを表示')+'</label>'+
     '<label><input type="checkbox" id="steps"'+(s.ShowSteps?' checked':'')+'>'+text('Show step count and footprints','歩数と足あとを表示')+'</label>'+
     '<button type="submit">'+text('Save to watch','時計に保存')+'</button><button type="button" id="reset">'+text('Restore defaults','初期値に戻す')+'</button></form>'+
     '<script>function get(id){return document.getElementById(id)}'+
@@ -55,8 +59,8 @@ function page(s) {
     'for(var i=0;i<labels.length;i++){var el=labels[i];if(!el.hasAttribute("data-en"))el.setAttribute("data-en",el.textContent);el.textContent=el.getAttribute(ja?"data-ja":"data-en");}}'+
     'language(/^ja([-_]|$)/i.test(navigator.language||""));'+
     'get("lang").onclick=function(){language(document.documentElement.lang!=="ja")};'+
-    'get("reset").onclick=function(){get("title").value="Pebble";get("base").value=get("accent").value=0;get("steps").checked=true};'+
-    'get("settings").onsubmit=function(e){e.preventDefault();var v={Title:get("title").value.trim(),Base:+get("base").value,Accent:+get("accent").value,ShowSteps:+get("steps").checked};'+
+    'get("reset").onclick=function(){get("title").value="Pebble";get("base").value=get("accent").value=0;get("rim").checked=true;get("steps").checked=true};'+
+    'get("settings").onsubmit=function(e){e.preventDefault();var v={Title:get("title").value.trim(),Base:+get("base").value,Accent:+get("accent").value,Rim:+get("rim").checked,ShowSteps:+get("steps").checked};'+
     'var m=/[?&]return_to=([^&]+)/.exec(location.search);var url=m?decodeURIComponent(m[1]):"pebblejs://close#";'+
     'location.href=url+encodeURIComponent(JSON.stringify(v))};</script></html>';
 }
@@ -84,7 +88,7 @@ Pebble.addEventListener('webviewclosed',function(e){
     s = JSON.parse(e.response.charAt(0)==='{' ? e.response : decodeURIComponent(e.response));
   } catch (err) { return; }
   if (!valid(s)) return;
-  var value = {Title:s.Title,Base:s.Base,Accent:s.Accent,ShowSteps:s.ShowSteps};
+  var value = {Title:s.Title,Base:s.Base,Accent:s.Accent,ShowSteps:s.ShowSteps,Rim:s.Rim};
   localStorage.setItem(key,JSON.stringify(value));
   sync(value);
 });

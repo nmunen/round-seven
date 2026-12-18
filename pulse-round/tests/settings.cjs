@@ -17,7 +17,7 @@ function open(language='ja-JP') {
   events.showConfiguration();
   const html=decodeURIComponent(url.slice(url.indexOf(',')+1));
   const elements={};
-  for(const id of ['title','steps','reset','settings','base','accent','lang']){
+  for(const id of ['title','steps','reset','settings','base','accent','rim','lang']){
     assert.ok(html.includes('id="'+id+'"'));
     elements[id]={};
   }
@@ -38,7 +38,10 @@ function open(language='ja-JP') {
 for (const locale of ['ja-JP','ja','en-US','fr-FR','']) {
   const ui=open(locale),ja=locale.startsWith('ja');
   assert.equal(ui.document.documentElement.lang,ja?'ja':'en');
-  assert.equal(ui.labels().length,17);
+  assert.equal(ui.labels().length,18);
+  assert.ok(ui.labels().includes(ja?'リングを表示':'Show ring'));
+  assert.match(ui.html,/type="checkbox" id="rim" checked/);
+  assert.doesNotMatch(ui.html,/Minute marks|Four arcs|4分割リング|目盛り/);
   assert.ok(ui.labels().includes(ja?'時計に保存':'Save to watch'));
   assert.ok(ui.labels().includes(ja?'モノクロ':'Monochrome'));
   ui.elements.title.value='MY-ROUND';
@@ -58,14 +61,15 @@ const options=page.html.split('id="base">')[1].split('</select>')[0];
 assert.match(options,/value="0" data-ja="ブラック" selected>Black/);
 assert.match(options,/value="4" data-ja="ホワイト">White/);
 assert.equal(page.html.split('id="accent">')[1].split('</select>')[0].match(/<option/g).length,7);
-for(const Base of [0,4]) for(const Accent of [0,1,2,4,5,6,7]) for(let ShowSteps=0;ShowSteps<2;ShowSteps++){
+for(const Rim of [0,1]) for(const Base of [0,4]) for(const Accent of [0,1,2,4,5,6,7]) for(let ShowSteps=0;ShowSteps<2;ShowSteps++){
   const Title=ShowSteps?'X&<"#%':'';
   page.elements.title.value=Title;
+  page.elements.rim.checked=!!Rim;
   page.elements.steps.checked=!!ShowSteps;
   page.elements.base.value=String(Base);
   page.elements.accent.value=String(Accent);
   page.submit();
-  assert.deepEqual(sent,{Title,Base,Accent,ShowSteps});
+  assert.deepEqual(sent,{Title,Base,Accent,ShowSteps,Rim});
 }
 assert.ok(open().html.includes('X&amp;&lt;&quot;#%'));
 const saved=stored;
@@ -78,13 +82,26 @@ events.ready();
 assert.deepEqual(sent,JSON.parse(saved));
 page.elements.reset.onclick();
 page.submit();
-assert.deepEqual(sent,{Title:'Pebble',Base:0,Accent:0,ShowSteps:1});
+assert.deepEqual(sent,{Title:'Pebble',Base:0,Accent:0,ShowSteps:1,Rim:1});
 }
 for(let Base=0;Base<6;Base++) for(const Accent of [3,7]) {
   const old={Title:'CUSTOM',Base,Accent,ShowSteps:0};
   stored=JSON.stringify(old);
   events.ready();
-  assert.deepEqual(sent,{...old,Base:Base>=4?4:0,Accent:Accent===3?0:Accent});
+  assert.deepEqual(sent,{...old,Rim:1,Base:Base>=4?4:0,Accent:Accent===3?0:Accent});
   assert.deepEqual(JSON.parse(stored),sent);
 }
-console.log('5 locales, 28 combinations per language, 12 migrations, escape, cancel, validation, restore and reset passed');
+stored=JSON.stringify({Title:'TEST',Base:4,Accent:2,ShowSteps:1,Rim:3});
+events.ready();
+assert.equal(sent.Rim,1);
+for (const Rim of [0,1,2,3]) for (const Bar of [0,1]) {
+  const expected={Title:'TEST',Base:4,Accent:2,ShowSteps:1,Rim:Number(Rim!==0)};
+  stored=JSON.stringify({...expected,Rim,Bar});
+  events.ready();
+  assert.deepEqual(sent,expected);
+  assert.deepEqual(JSON.parse(stored),expected);
+  const html=open().html;
+  assert.doesNotMatch(html,/id="bar"/);
+  assert.equal(html.includes('id="rim" checked'), Rim!==0);
+}
+console.log('5 locales, 56 combinations per language, 12 migrations, escape, cancel, validation, restore and reset passed');

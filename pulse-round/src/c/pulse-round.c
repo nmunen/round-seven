@@ -7,24 +7,25 @@ static char steps[12] = "--";
 enum { SETTINGS_KEY = 170, MAX_TITLE = 10 };
 typedef struct {
   char title[MAX_TITLE+1];
-  uint8_t base, accent, show_steps;
+  uint8_t base, accent, show_steps, rim, reserved; // Keep the v1.11.2 settings size.
 } Settings;
-static Settings settings = { "Pebble", 0, 0, 1 };
+static Settings settings = { "Pebble", 0, 0, 1, 1, 0 };
 static GColor background, ink, accent, badge_ink, track;
 
 // Keep indices in sync with the mobile palette. Light surfaces use deeper tones.
 // Keep v1.7 IDs. Legacy 1-3 are dark backgrounds and 5 is light.
 enum { BASE_BLACK = 0, BASE_WHITE = 4, LAST_LEGACY_BASE = 5 };
 static const uint32_t colors[][2] = {
-  {0xaaff00,0x55aa00}, {0x00ffff,0x005555}, {0x55aaff,0x0055aa},
-  [4] = {0xff5555,0xaa0000}, {0xff55aa,0xaa0055},
-  {0xaaaaff,0x5500aa}, {0xffffff,0x000000}
+  {0x55ff00,0x00aa00}, {0x00ffff,0x005555}, {0x00aaff,0x0055aa},
+  [4] = {0xff0000,0xaa0000}, {0xff00aa,0xaa0055},
+  {0xaa55ff,0x5500aa}, {0xffffff,0x000000}
 };
 
 static bool normalize_settings(Settings *s) {
   if (s->accent == 3) s->accent = 0; // Orange is reserved for low battery.
+  if (s->rim == 2 || s->rim == 3) s->rim = 1; // Old ticks and arcs become a solid ring.
   if (s->base > LAST_LEGACY_BASE || s->accent >= ARRAY_LENGTH(colors) ||
-      s->show_steps > 1 || s->title[MAX_TITLE]) return false;
+      s->show_steps > 1 || s->rim > 1 || s->title[MAX_TITLE]) return false;
   for (const char *p=s->title; *p; ++p)
     if (*p < 32 || *p > 126) return false;
   return true;
@@ -66,14 +67,34 @@ static void digit(GContext *ctx, int x, int n) {
   for (int k=0; k<7; k++) {
     if (!(masks[n] & (1<<k))) continue;
     bool horizontal = k==0 || k==3 || k==6;
-    int dx = (k==1 || k==2) ? 36 : 0;
-    int dy = k==0 ? 0 : k==3 ? 74 : k==6 ? 37 : (k==1 || k==5) ? 0 : 37;
+    int dx = (k==1 || k==2) ? 30 : 0;
+    // Centre the two strokes of 1 within the same 40 px cell as every digit.
+    if (n==1) dx=15;
+    int dy = k==0 ? 0 : k==3 ? 66 : k==6 ? 33 : (k==1 || k==5) ? 0 : 33;
     for (int i=0; i<10; i++) {
       int cut = abs(2*i-9)/2;
-      if (horizontal) box(ctx,ink,x+7+cut,88+dy+i,32-2*cut,1,0);
-      else box(ctx,ink,x+dx+i,88+dy+7+cut,1,33-2*cut,0);
+      if (horizontal) box(ctx,ink,x+7+cut,92+dy+i,26-2*cut,1,0);
+      else box(ctx,ink,x+dx+i,92+dy+7+cut,1,29-2*cut,0);
     }
   }
+}
+
+static void draw_time(GContext *ctx, int hour, int minute, bool full) {
+  const int digits[] = {hour/10, hour%10, minute/10, minute%10};
+  // Mirror fixed cells about x=130. A hidden leading zero still reserves its slot.
+  static const int positions[] = {29,76,144,191};
+  const int first = (!full && hour<10) ? 1 : 0;
+  for (int i=first; i<4; ++i) digit(ctx,positions[i],digits[i]);
+  graphics_context_set_fill_color(ctx,accent);
+  graphics_fill_circle(ctx,GPoint(130,116),6);
+  graphics_fill_circle(ctx,GPoint(130,144),6);
+}
+
+static void draw_rim(GContext *ctx) {
+  if (!settings.rim) return;
+  graphics_context_set_fill_color(ctx,accent);
+  GRect bounds=GRect(2,2,256,256);
+  graphics_fill_radial(ctx,bounds,GOvalScaleModeFitCircle,7,0,TRIG_MAX_ANGLE);
 }
 
 // Pitch 10 gives 13 x 23 digits, pitch 8 gives 11 x 19 weekday letters.
@@ -147,26 +168,20 @@ static void footprints(GContext *ctx, int x, int y, GColor color) {
   box(ctx,color,x+12,y+13,6,5,2);
 }
 
-static GPoint on_arc(int degrees) {
-  int32_t angle = DEG_TO_TRIGANGLE(degrees);
-  return GPoint(130 + 115*sin_lookup(angle)/TRIG_MAX_RATIO,
-                130 - 115*cos_lookup(angle)/TRIG_MAX_RATIO);
-}
-
-static void battery_arc(GContext *ctx, GColor color) {
-  const int end = 230 - battery.charge_percent;
-  const GRect bounds = GRect(12,12,236,236);
-  graphics_context_set_fill_color(ctx,track);
-  graphics_fill_radial(ctx,bounds,GOvalScaleModeFitCircle,6,
-                       DEG_TO_TRIGANGLE(130),DEG_TO_TRIGANGLE(230));
-  graphics_fill_circle(ctx,on_arc(130),3);
-  graphics_context_set_fill_color(ctx,battery.charge_percent ? color : track);
-  graphics_fill_circle(ctx,on_arc(230),3);
-  if (battery.charge_percent > 0) {
-    graphics_fill_radial(ctx,bounds,GOvalScaleModeFitCircle,6,
-                         DEG_TO_TRIGANGLE(end),DEG_TO_TRIGANGLE(230));
+static void battery_bar(GContext *ctx, GColor color) {
+  // Centre the bar in the gap below the time, clear of the outer rim.
+  const int y = settings.show_steps ? 183 : 196;
+  const int percent = battery.charge_percent;
+  // Ten blocks, retaining partial fill for non-decile battery readings.
+  for (int i=0; i<10; ++i) {
+    int x = 51 + 16*i;
+    int remaining = percent - 10*i;
+    box(ctx,track,x,y,14,6,1);
+    if (remaining > 0) {
+      int filled = remaining >= 10 ? 14 : (14*remaining+5)/10;
+      box(ctx,color,x,y,filled,6,filled < 3 ? 0 : 1);
+    }
   }
-  if (battery.charge_percent == 100) graphics_fill_circle(ctx,on_arc(130),3);
 }
 
 static void draw(Layer *layer, GContext *ctx) {
@@ -182,31 +197,26 @@ static void draw(Layer *layer, GContext *ctx) {
   strftime(date,sizeof(date),"%m/%d",t);
 
   box(ctx,background,0,0,260,260,0);
+  draw_rim(ctx);
   box(ctx,accent,66,46,55,27,7);
   if (settings.title[0]) {
     GSize size = graphics_text_layout_get_content_size(settings.title,
       fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),GRect(0,0,260,38),
       GTextOverflowModeTrailingEllipsis,GTextAlignmentCenter);
-    label(ctx,settings.title,0,10,260,ink,
-          size.w > 110 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+    label(ctx,settings.title,0,settings.rim ? 14 : 10,260,ink,
+          size.w > 88 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
   }
   weekday(ctx,73,50,t->tm_wday);
   small_number(ctx,131,48,date);
-  if (full || hour >= 10) digit(ctx,16,hour/10);
-  digit(ctx,68,hour%10);
-  digit(ctx,146,t->tm_min/10);
-  digit(ctx,198,t->tm_min%10);
-  graphics_context_set_fill_color(ctx,accent);
-  graphics_fill_circle(ctx,GPoint(130,114),7);
-  graphics_fill_circle(ctx,GPoint(130,146),7);
+  draw_time(ctx,hour,t->tm_min,full);
 
   if (settings.show_steps) {
     int width = 16*(int)strlen(steps)-3;
     int start = (260-width-28)/2;
-    footprints(ctx,start,190,accent);
-    small_number(ctx,start+28,190,steps);
+    footprints(ctx,start,205,accent);
+    small_number(ctx,start+28,205,steps);
   }
-  battery_arc(ctx,charge);
+  battery_bar(ctx,charge);
 }
 
 static void refresh(struct tm *t, TimeUnits changed) {
@@ -224,6 +234,7 @@ static void receive(DictionaryIterator *iter, void *context) {
   Tuple *base = dict_find(iter,MESSAGE_KEY_Base);
   Tuple *color = dict_find(iter,MESSAGE_KEY_Accent);
   Tuple *show = dict_find(iter,MESSAGE_KEY_ShowSteps);
+  Tuple *rim = dict_find(iter,MESSAGE_KEY_Rim);
   if (!title || title->type != TUPLE_CSTRING || !title->length ||
       title->length > sizeof(settings.title) || !base || !color || !show) return;
   Settings next = {0};
@@ -231,6 +242,7 @@ static void receive(DictionaryIterator *iter, void *context) {
   next.base = base->value->uint8;
   next.accent = color->value->uint8;
   next.show_steps = show->value->uint8;
+  next.rim = rim ? rim->value->uint8 : settings.rim;
   if (!normalize_settings(&next) || !memcmp(&settings,&next,sizeof(next))) return;
   settings = next;
   persist_write_data(SETTINGS_KEY,&settings,sizeof(settings));
@@ -240,8 +252,10 @@ static void receive(DictionaryIterator *iter, void *context) {
 }
 
 int main(void) {
-  Settings stored;
-  if (persist_read_data(SETTINGS_KEY,&stored,sizeof(stored)) == (int)sizeof(stored)
+  Settings stored = {.rim = 1};
+  int bytes = persist_read_data(SETTINGS_KEY,&stored,sizeof(stored));
+  // v1.10 had no rim. Preserve explicit choices from later versions.
+  if ((bytes >= (int)sizeof(stored)-2 && bytes <= (int)sizeof(stored))
       && normalize_settings(&stored)) settings = stored;
   window = window_create();
   apply_colors();

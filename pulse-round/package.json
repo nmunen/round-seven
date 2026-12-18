@@ -1,7 +1,7 @@
 {
   "name": "round-seven",
   "author": "nmunen",
-  "version": "1.10.0",
+  "version": "1.11.5",
   "keywords": [
     "pebble-watchface"
   ],
@@ -26,7 +26,8 @@
       "Title",
       "Base",
       "Accent",
-      "ShowSteps"
+      "ShowSteps",
+      "Rim"
     ],
     "resources": {
       "media": []

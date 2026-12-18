@@ -1,0 +1,1 @@
+Fixed-width digits keep the colon centered. Added an optional accent ring, refreshed the colors and moved the battery indicator to a ten-segment bar below the time.
