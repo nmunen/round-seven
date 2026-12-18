@@ -4,7 +4,7 @@ A seven-segment watchface for **Pebble Round 2** (Gabbro, 260 × 260) by [nmunen
 
 | Lime | Purple | White · steps off |
 | --- | --- | --- |
-| ![Black background with lime accents](pulse-round/Round-Seven-store-v1.11.5/gabbro_01_lime.png) | ![Black background with purple accents](pulse-round/Round-Seven-store-v1.11.5/gabbro_02_purple.png) | ![White background with steps hidden and a low battery](pulse-round/Round-Seven-store-v1.11.5/gabbro_05_white_low_battery.png) |
+| ![Black background with lime accents](pulse-round/Round-Seven-store-v1.11.6/gabbro_01_lime.png) | ![Black background with purple accents](pulse-round/Round-Seven-store-v1.11.6/gabbro_02_purple.png) | ![White background with steps hidden and a low battery](pulse-round/Round-Seven-store-v1.11.6/gabbro_05_white_low_battery.png) |
 
 The watchface follows the watch’s 12- or 24-hour setting. The digits stay in fixed positions around the center colon. The ten-segment bar below the time shows battery charge and turns orange at 20% or less. The screenshots use simulated step counts and battery levels.
 
@@ -16,7 +16,7 @@ The settings page supports English and Japanese. Use the language button to swit
 
 ## Build and test
 
-Install the [Pebble SDK](https://developer.repebble.com/sdk/) and Node.js. Version 1.11.5 was built with SDK 4.44. The project is in the original `pulse-round` directory.
+Install the [Pebble SDK](https://developer.repebble.com/sdk/) and Node.js. Version 1.11.6 was built with SDK 4.44. The project is in the original `pulse-round` directory.
 
 ```sh
 cd pulse-round

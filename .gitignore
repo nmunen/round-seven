@@ -20,5 +20,10 @@
 !/pulse-round/Round-Seven-store-v1.11.5/gabbro_*.png
 !/pulse-round/Round-Seven-store-v1.11.5/description.txt
 !/pulse-round/Round-Seven-store-v1.11.5/release-notes.txt
+!/pulse-round/Round-Seven-store-v1.11.6/
+/pulse-round/Round-Seven-store-v1.11.6/*
+!/pulse-round/Round-Seven-store-v1.11.6/gabbro_*.png
+!/pulse-round/Round-Seven-store-v1.11.6/description.txt
+!/pulse-round/Round-Seven-store-v1.11.6/release-notes.txt
 *.pbw
 .env*

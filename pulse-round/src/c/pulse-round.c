@@ -97,7 +97,7 @@ static void draw_rim(GContext *ctx) {
   graphics_fill_radial(ctx,bounds,GOvalScaleModeFitCircle,7,0,TRIG_MAX_ANGLE);
 }
 
-// Pitch 10 gives 13 x 23 digits, pitch 8 gives 11 x 19 weekday letters.
+// Pitch 10 gives 13 x 23 digits.
 static void segments(GContext *ctx, int x, int y, uint8_t mask, GColor color, int pitch) {
   const uint8_t offsets[][2] = {
     {2,0},{pitch,2},{pitch,pitch+2},{2,2*pitch},{0,pitch+2},{0,2},{2,pitch}
@@ -106,37 +106,6 @@ static void segments(GContext *ctx, int x, int y, uint8_t mask, GColor color, in
     if (!(mask & (1<<k))) continue;
     bool h = k==0 || k==3 || k==6;
     box(ctx,color,x+offsets[k][0],y+offsets[k][1],h?pitch-1:3,h?3:pitch-1,1);
-  }
-}
-
-static void weekday(GContext *ctx, int x, int y, int day) {
-  static const char days[][4] = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
-  static const uint8_t letters[26] = {
-    ['A'-'A']=119, ['D'-'A']=63, ['E'-'A']=121, ['F'-'A']=113,
-    ['H'-'A']=118, ['I'-'A']=9, ['M'-'A']=54, ['N'-'A']=54,
-    ['O'-'A']=63, ['R'-'A']=115, ['S'-'A']=109, ['T'-'A']=1,
-    ['U'-'A']=62, ['W'-'A']=54
-  };
-  for (int i=0; i<3; i++, x+=15) {
-    char c = days[day][i];
-    segments(ctx,x,y,letters[c-'A'],badge_ink,8);
-    if (c=='D') box(ctx,badge_ink,x,y,3,19,0);
-    if (c=='I' || c=='T') {
-      box(ctx,badge_ink,x+4,y+4,3,6,1);
-      box(ctx,badge_ink,x+4,y+11,3,c=='I'?4:8,1);
-    }
-    // Additional diagonal strokes distinguish M, N, W and R.
-    for (int j=0; j<7; j++) {
-      int a = j/3;
-      if (c=='M' || c=='N') box(ctx,badge_ink,x+2+a,y+2+j,2,1,0);
-      if (c=='M') box(ctx,badge_ink,x+7-a,y+2+j,2,1,0);
-      if (c=='W') {
-        box(ctx,badge_ink,x+2+a,y+16-j,2,1,0);
-        box(ctx,badge_ink,x+7-a,y+16-j,2,1,0);
-      }
-      if (c=='N') box(ctx,badge_ink,x+5+a,y+10+j,2,1,0);
-      if (c=='R') box(ctx,badge_ink,x+4+j*4/6,y+12+j,3,1,0);
-    }
   }
 }
 
@@ -198,7 +167,6 @@ static void draw(Layer *layer, GContext *ctx) {
 
   box(ctx,background,0,0,260,260,0);
   draw_rim(ctx);
-  box(ctx,accent,66,46,55,27,7);
   if (settings.title[0]) {
     GSize size = graphics_text_layout_get_content_size(settings.title,
       fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),GRect(0,0,260,38),
@@ -206,7 +174,9 @@ static void draw(Layer *layer, GContext *ctx) {
     label(ctx,settings.title,0,settings.rim ? 14 : 10,260,ink,
           size.w > 88 ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_18_BOLD);
   }
-  weekday(ctx,73,50,t->tm_wday);
+  static const char days[][4] = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
+  box(ctx,accent,66,46,55,27,7);
+  label(ctx,days[t->tm_wday],66,43,55,badge_ink,FONT_KEY_GOTHIC_24_BOLD);
   small_number(ctx,131,48,date);
   draw_time(ctx,hour,t->tm_min,full);
 
