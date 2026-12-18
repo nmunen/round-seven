@@ -1,0 +1,22 @@
+App Name
+Round Seven
+
+Developer
+nmunen
+
+Description (English)
+Round Seven is a retro digital watchface designed for Pebble Round 2. Large seven-segment digits show the time, with the weekday and date above and a battery gauge along the lower edge. The gauge turns orange at 20% or less.
+
+Choose a black or white background and one of seven accent colors, including monochrome. Replace the top label with up to 10 ASCII characters, or leave it blank. Show or hide your daily step count from Pebble Health. The watchface follows your 12- or 24-hour clock setting.
+
+Settings are available in English and Japanese. Step counts stay on the watch.
+
+Description (日本語)
+Pebble Round 2専用のレトロなデジタル文字盤です。大きな7セグメント数字で時刻を表示し、上部に曜日と日付、下部に電池残量を表示します。電池残量が20％以下になると、バーがオレンジ色になります。
+
+背景は黒と白の2色、アクセントカラーはモノクロを含む7色から選べます。上部の文字は半角英数字・記号で10文字まで変更でき、空欄にすると非表示になります。Pebble Healthの歩数表示はオン・オフを切り替えられます。時計本体の12時間・24時間設定に対応しています。
+
+設定画面は日本語と英語に対応しています。歩数データは時計の外に送信しません。
+
+Release Notes
+First public release for Pebble Round 2.

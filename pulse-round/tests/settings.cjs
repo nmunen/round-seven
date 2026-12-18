@@ -1,0 +1,90 @@
+const vm = require('node:vm');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const events = {};
+let url, stored, sent;
+const Pebble = {
+  addEventListener(name,fn){events[name]=fn;},
+  openURL(value){url=value;},
+  sendAppMessage(message,ok){sent=JSON.parse(JSON.stringify(message));ok();}
+};
+const localStorage = {getItem(){return stored;},setItem(k,v){stored=v;}};
+const source = process.argv[2] === '0' ? 0 : process.argv[2] || require.resolve('../src/pkjs/index.js');
+vm.runInNewContext(fs.readFileSync(source,'utf8'),{Pebble,localStorage});
+events.ready();
+assert.equal(sent,undefined);
+function open(language='ja-JP') {
+  events.showConfiguration();
+  const html=decodeURIComponent(url.slice(url.indexOf(',')+1));
+  const elements={};
+  for(const id of ['title','steps','reset','settings','base','accent','lang']){
+    assert.ok(html.includes('id="'+id+'"'));
+    elements[id]={};
+  }
+  const location={search:''};
+  const labels=Array.from(html.matchAll(/data-ja="([^"]+)"[^>]*>([^<]*)</g),m=>{
+    const attrs={'data-ja':m[1]};
+    return {textContent:m[2],hasAttribute:k=>k in attrs,getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v};
+  });
+  const document={documentElement:{},querySelectorAll:()=>labels,getElementById:id=>elements[id]};
+  vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],
+    {location,document,navigator:{language}});
+  return {html,elements,document,labels:()=>labels.map(l=>l.textContent),submit(){
+    elements.settings.onsubmit({preventDefault(){}});
+    assert.ok(location.href.startsWith('pebblejs://close#'));
+    events.webviewclosed({response:location.href.split('#')[1]});
+  }};
+}
+for (const locale of ['ja-JP','ja','en-US','fr-FR','']) {
+  const ui=open(locale),ja=locale.startsWith('ja');
+  assert.equal(ui.document.documentElement.lang,ja?'ja':'en');
+  assert.equal(ui.labels().length,17);
+  assert.ok(ui.labels().includes(ja?'時計に保存':'Save to watch'));
+  assert.ok(ui.labels().includes(ja?'モノクロ':'Monochrome'));
+  ui.elements.title.value='MY-ROUND';
+  const original=ui.labels();
+  ui.elements.lang.onclick();
+  assert.ok(ui.labels().includes(ja?'Restore defaults':'初期値に戻す'));
+  assert.equal(ui.elements.title.value,'MY-ROUND');
+  ui.elements.lang.onclick();
+  assert.deepEqual(ui.labels(),original);
+}
+for (const language of ['ja-JP','en-US']) {
+const page=open(language);
+assert.match(page.html,/モノクロ/);
+assert.doesNotMatch(page.html,/オレンジ/);
+assert.match(page.html,/value="Pebble"/);
+const options=page.html.split('id="base">')[1].split('</select>')[0];
+assert.match(options,/value="0" data-ja="ブラック" selected>Black/);
+assert.match(options,/value="4" data-ja="ホワイト">White/);
+assert.equal(page.html.split('id="accent">')[1].split('</select>')[0].match(/<option/g).length,7);
+for(const Base of [0,4]) for(const Accent of [0,1,2,4,5,6,7]) for(let ShowSteps=0;ShowSteps<2;ShowSteps++){
+  const Title=ShowSteps?'X&<"#%':'';
+  page.elements.title.value=Title;
+  page.elements.steps.checked=!!ShowSteps;
+  page.elements.base.value=String(Base);
+  page.elements.accent.value=String(Accent);
+  page.submit();
+  assert.deepEqual(sent,{Title,Base,Accent,ShowSteps});
+}
+assert.ok(open().html.includes('X&amp;&lt;&quot;#%'));
+const saved=stored;
+for (const response of ['', 'CANCELLED', '%zz', JSON.stringify({Title:'12345678901',Base:0,Accent:0,ShowSteps:1})]) {
+  events.webviewclosed({response});
+  assert.equal(stored,saved);
+}
+sent=null;
+events.ready();
+assert.deepEqual(sent,JSON.parse(saved));
+page.elements.reset.onclick();
+page.submit();
+assert.deepEqual(sent,{Title:'Pebble',Base:0,Accent:0,ShowSteps:1});
+}
+for(let Base=0;Base<6;Base++) for(const Accent of [3,7]) {
+  const old={Title:'CUSTOM',Base,Accent,ShowSteps:0};
+  stored=JSON.stringify(old);
+  events.ready();
+  assert.deepEqual(sent,{...old,Base:Base>=4?4:0,Accent:Accent===3?0:Accent});
+  assert.deepEqual(JSON.parse(stored),sent);
+}
+console.log('5 locales, 28 combinations per language, 12 migrations, escape, cancel, validation, restore and reset passed');

@@ -1,0 +1,35 @@
+{
+  "name": "round-seven",
+  "author": "nmunen",
+  "version": "1.10.0",
+  "keywords": [
+    "pebble-watchface"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Round Seven",
+    "uuid": "eb3aabb8-0ed7-4040-a532-0f12dd6df323",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "capabilities": [
+      "health",
+      "configurable"
+    ],
+    "targetPlatforms": [
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "Title",
+      "Base",
+      "Accent",
+      "ShowSteps"
+    ],
+    "resources": {
+      "media": []
+    }
+  }
+}

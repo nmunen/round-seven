@@ -1,0 +1,19 @@
+# Only the Round Seven project belongs in this repository.
+/*
+!/.gitignore
+!/README.md
+!/pulse-round/
+/pulse-round/*
+!/pulse-round/.gitignore
+!/pulse-round/package.json
+!/pulse-round/wscript
+!/pulse-round/src/
+!/pulse-round/tests/
+/pulse-round/tests/*
+!/pulse-round/tests/settings.cjs
+!/pulse-round/Round-Seven-store-v1.10.0/
+/pulse-round/Round-Seven-store-v1.10.0/*
+!/pulse-round/Round-Seven-store-v1.10.0/*.png
+!/pulse-round/Round-Seven-store-v1.10.0/listing.txt
+*.pbw
+.env*
