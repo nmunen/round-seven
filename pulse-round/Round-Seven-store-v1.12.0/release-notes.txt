@@ -1,0 +1,1 @@
+Choose Custom logo under Top display to add a PNG or JPEG, adjust the threshold and pick a color. You can switch back to text or hide the label. Image selection in the Pebble mobile app has not yet been tested on a physical phone.

@@ -17,18 +17,24 @@ function open(language='ja-JP') {
   events.showConfiguration();
   const html=decodeURIComponent(url.slice(url.indexOf(',')+1));
   const elements={};
-  for(const id of ['title','steps','reset','settings','base','accent','rim','lang']){
+  for(const [,id] of html.matchAll(/ id="(\w+)"/g)){
     assert.ok(html.includes('id="'+id+'"'));
-    elements[id]={};
+    elements[id]={value:'0',checked:false,getContext:()=>({fillRect(){}})};
+    const selected=html.split('id="'+id+'">')[1]?.split('</select>')[0].match(/value="(\d+)" data-ja="[^"]+" selected/);
+    if (selected) elements[id].value=selected[1];
   }
   const location={search:''};
   const labels=Array.from(html.matchAll(/data-ja="([^"]+)"[^>]*>([^<]*)</g),m=>{
     const attrs={'data-ja':m[1]};
     return {textContent:m[2],hasAttribute:k=>k in attrs,getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v};
   });
-  const document={documentElement:{},querySelectorAll:()=>labels,getElementById:id=>elements[id]};
+  const pixels=new Uint8ClampedArray(80*18*4);
+  pixels[3]=255; pixels[1439*4+3]=255;
+  class FileReader {readAsDataURL(){this.onload();}}
+  class Image {set src(value){this.width=80;this.height=18;this.onload();}}
+  const document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data:pixels})})}),documentElement:{},querySelectorAll:()=>labels,getElementById:id=>elements[id]};
   vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],
-    {location,document,navigator:{language}});
+    {location,document,Image,FileReader,navigator:{language}});
   return {html,elements,document,labels:()=>labels.map(l=>l.textContent),submit(){
     elements.settings.onsubmit({preventDefault(){}});
     assert.ok(location.href.startsWith('pebblejs://close#'));
@@ -38,7 +44,7 @@ function open(language='ja-JP') {
 for (const locale of ['ja-JP','ja','en-US','fr-FR','']) {
   const ui=open(locale),ja=locale.startsWith('ja');
   assert.equal(ui.document.documentElement.lang,ja?'ja':'en');
-  assert.equal(ui.labels().length,18);
+  assert.ok(ui.labels().includes(ja?'カスタムロゴ':'Custom logo'));
   assert.ok(ui.labels().includes(ja?'リングを表示':'Show ring'));
   assert.match(ui.html,/type="checkbox" id="rim" checked/);
   assert.doesNotMatch(ui.html,/Minute marks|Four arcs|4分割リング|目盛り/);
@@ -105,3 +111,32 @@ for (const Rim of [0,1,2,3]) for (const Bar of [0,1]) {
   assert.equal(html.includes('id="rim" checked'), Rim!==0);
 }
 console.log('5 locales, 56 combinations per language, 12 migrations, escape, cancel, validation, restore and reset passed');
+const logoPage=open(), controls=logoPage.elements;
+Object.assign(controls.title,{value:'KEEP'});
+controls.mode.value='1'; controls.mode.onchange();
+assert.equal(controls.save.disabled,true);
+controls.file.files=[{type:'image/jpeg',size:5242881}];
+controls.file.onchange();
+assert.equal(controls.error.hidden,false);
+controls.file.files=[{type:'image/png',size:200}];
+controls.file.onchange();
+assert.equal(controls.save.disabled,false);
+controls.tint.value='1';
+logoPage.submit();
+const bits='01'+'00'.repeat(178)+'80';
+assert.equal(sent.Logo,'11'+bits);
+const snapshot=stored;
+for (const Logo of ['10','11'+'0'.repeat(360),'10zz','14'+bits,'41'+bits,{}]) {
+  events.webviewclosed({response:JSON.stringify({...sent,Logo})});
+  assert.equal(stored,snapshot);
+}
+const again=open();
+assert.equal(again.elements.mode.value,'1');
+assert.equal(again.elements.tint.value,'1');
+again.elements.title.value='KEEP';
+again.elements.mode.value='2';again.submit();
+assert.equal(sent.Logo,'21'+bits);
+again.elements.remove.onclick();again.submit();
+assert.equal(sent.Logo,undefined);
+assert.equal(sent.Title,'KEEP');
+console.log('Logo packing, validation, restore, hide and delete passed');

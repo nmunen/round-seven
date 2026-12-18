@@ -4,12 +4,14 @@ static Window *window;
 static BatteryChargeState battery;
 static char steps[12] = "--";
 
-enum { SETTINGS_KEY = 170, MAX_TITLE = 10 };
+enum { SETTINGS_KEY = 170, MAX_TITLE = 10, LOGO_W = 80, LOGO_H = 18,
+       LOGO_BYTES = LOGO_W * LOGO_H / 8, LEGACY_SIZE = 16 };
 typedef struct {
   char title[MAX_TITLE+1];
-  uint8_t base, accent, show_steps, rim, reserved; // Keep the v1.11.2 settings size.
+  uint8_t base, accent, show_steps, rim, reserved;
+  uint8_t mode, tint, logo[LOGO_BYTES];
 } Settings;
-static Settings settings = { "Pebble", 0, 0, 1, 1, 0 };
+static Settings settings = { .title="Pebble", .show_steps=1, .rim=1 };
 static GColor background, ink, accent, badge_ink, track;
 
 // Keep indices in sync with the mobile palette. Light surfaces use deeper tones.
@@ -22,6 +24,7 @@ static const uint32_t colors[][2] = {
 };
 
 static bool normalize_settings(Settings *s) {
+  if (s->mode > 2 || s->tint > 3) return false;
   if (s->accent == 3) s->accent = 0; // Orange is reserved for low battery.
   if (s->rim == 2 || s->rim == 3) s->rim = 1; // Old ticks and arcs become a solid ring.
   if (s->base > LAST_LEGACY_BASE || s->accent >= ARRAY_LENGTH(colors) ||
@@ -153,6 +156,17 @@ static void battery_bar(GContext *ctx, GColor color) {
   }
 }
 
+static void draw_logo(GContext *ctx) {
+  GColor colors[] = {ink, accent, GColorWhite, GColorBlack};
+  graphics_context_set_stroke_color(ctx,colors[settings.tint]);
+  for (int i=0; i<LOGO_BYTES; ++i) {
+    uint8_t bits=settings.logo[i];
+    for (int b=0; bits; ++b, bits>>=1) {
+      if (bits & 1) graphics_draw_pixel(ctx,GPoint(90+(8*i)%LOGO_W+b,18+(8*i)/LOGO_W));
+    }
+  }
+}
+
 static void draw(Layer *layer, GContext *ctx) {
   time_t now = time(NULL);
   struct tm *t = localtime(&now);
@@ -167,7 +181,8 @@ static void draw(Layer *layer, GContext *ctx) {
 
   box(ctx,background,0,0,260,260,0);
   draw_rim(ctx);
-  if (settings.title[0]) {
+  if (settings.mode==1) draw_logo(ctx);
+  else if (settings.mode==0 && settings.title[0]) {
     GSize size = graphics_text_layout_get_content_size(settings.title,
       fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),GRect(0,0,260,38),
       GTextOverflowModeTrailingEllipsis,GTextAlignmentCenter);
@@ -199,6 +214,27 @@ static void battery_changed(BatteryChargeState state) {
   layer_mark_dirty(window_get_root_layer(window));
 }
 
+// A single message carries the display mode, tint and optional 1-bit image.
+static bool read_logo(Settings *s, Tuple *tuple) {
+  if (!tuple) return true;
+  if (tuple->type!=TUPLE_CSTRING ||
+      (tuple->length!=3 && tuple->length!=3+2*LOGO_BYTES)) return false;
+  const char *p=tuple->value->cstring;
+  s->mode=p[0]-'0';
+  s->tint=p[1]-'0';
+  if (tuple->length==3) return s->mode!=1;
+  bool any=false;
+  for (int i=0; i<2*LOGO_BYTES; ++i) {
+    char c=p[2+i];
+    if (c>='0' && c<='9') c-='0';
+    else if (c>='a' && c<='f') c=c-'a'+10;
+    else return false;
+    s->logo[i/2]=(s->logo[i/2]<<4)|c;
+    if (c) any=true;
+  }
+  return any;
+}
+
 static void receive(DictionaryIterator *iter, void *context) {
   Tuple *title = dict_find(iter,MESSAGE_KEY_Title);
   Tuple *base = dict_find(iter,MESSAGE_KEY_Base);
@@ -208,14 +244,15 @@ static void receive(DictionaryIterator *iter, void *context) {
   if (!title || title->type != TUPLE_CSTRING || !title->length ||
       title->length > sizeof(settings.title) || !base || !color || !show) return;
   Settings next = {0};
+  if (!read_logo(&next,dict_find(iter,MESSAGE_KEY_Logo))) return;
   memcpy(next.title,title->value->cstring,title->length);
   next.base = base->value->uint8;
   next.accent = color->value->uint8;
   next.show_steps = show->value->uint8;
   next.rim = rim ? rim->value->uint8 : settings.rim;
   if (!normalize_settings(&next) || !memcmp(&settings,&next,sizeof(next))) return;
+  if (persist_write_data(SETTINGS_KEY,&next,sizeof(next)) != (int)sizeof(next)) return;
   settings = next;
-  persist_write_data(SETTINGS_KEY,&settings,sizeof(settings));
   apply_colors();
   update_steps();
   layer_mark_dirty(window_get_root_layer(window));
@@ -225,12 +262,12 @@ int main(void) {
   Settings stored = {.rim = 1};
   int bytes = persist_read_data(SETTINGS_KEY,&stored,sizeof(stored));
   // v1.10 had no rim. Preserve explicit choices from later versions.
-  if ((bytes >= (int)sizeof(stored)-2 && bytes <= (int)sizeof(stored))
+  if (((bytes >= LEGACY_SIZE-2 && bytes <= LEGACY_SIZE) || bytes == (int)sizeof(stored))
       && normalize_settings(&stored)) settings = stored;
   window = window_create();
   apply_colors();
   app_message_register_inbox_received(receive);
-  app_message_open(256,64);
+  app_message_open(512,64);
   layer_set_update_proc(window_get_root_layer(window),draw);
   battery = battery_state_service_peek();
   update_steps();
