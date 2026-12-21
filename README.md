@@ -1,12 +1,14 @@
-# Round Seven
+# Round Seven — Retro Digital Watchface for Pebble Round 2
 
-A seven-segment watchface for **Pebble Round 2** (Gabbro, 260 × 260) by [nmunen](https://github.com/nmunen).
+Round Seven is a retro digital watchface by [nmunen](https://github.com/nmunen), designed for **Pebble Round 2**. Large seven-segment digits keep the time easy to read. Add your own logo, pick one of seven accent colors and see your daily steps and battery level at a glance.
 
-| Lime | Custom logo | White · steps off |
+**[Install Round Seven from the Pebble Appstore](https://apps.repebble.com/9ba02e44625c45b98ac75cb3)** · [日本語](#日本語)
+
+| Seven colors | Custom logo | White · steps off |
 | --- | --- | --- |
-| ![Black background with lime accents](pulse-round/Round-Seven-store-v1.12.0/gabbro_01_lime.png) | ![Example custom logo in lime](pulse-round/Round-Seven-store-v1.12.0/gabbro_02_logo.png) | ![White background with steps hidden and a low battery](pulse-round/Round-Seven-store-v1.12.0/gabbro_05_white_low_battery.png) |
+| ![Round Seven cycling through seven accent colors on Pebble Round 2](pulse-round/Round-Seven-store-v1.12.0/gabbro_01.gif) | ![Example custom logo in lime](pulse-round/Round-Seven-store-v1.12.0/gabbro_02_logo.png) | ![White background with steps hidden and a low battery](pulse-round/Round-Seven-store-v1.12.0/gabbro_05_white_low_battery.png) |
 
-The watchface follows the watch’s 12- or 24-hour setting. The digits stay in fixed positions around the center colon. The ten-segment bar below the time shows battery charge and turns orange at 20% or less. The screenshots use simulated step counts and battery levels.
+The watchface follows the watch’s 12- or 24-hour setting. The digits stay in fixed positions around the center colon. The ten-segment bar below the time shows battery charge and turns orange at 20% or less. The animation previews settings you select manually. The screenshots use simulated step counts and battery levels.
 
 ## Customize
 
@@ -22,7 +24,7 @@ The phone converts the image to an 80 × 18 single-color mask locally. The phone
 
 ## Build and test
 
-Install the [Pebble SDK](https://developer.repebble.com/sdk/) and Node.js. Version 1.12.0 was built with SDK 4.44. The project is in the original `pulse-round` directory.
+Install the [Pebble SDK](https://developer.repebble.com/sdk/) and Node.js. Version 1.12.0 was built with SDK 4.44 for Gabbro (260 × 260). The project is in the original `pulse-round` directory.
 
 ```sh
 cd pulse-round
@@ -35,7 +37,11 @@ The build produces `build/round-seven.pbw`.
 
 ## 日本語
 
-Pebble Round 2 専用のデジタル文字盤です。背景は黒と白、アクセントはモノクロを含む7色から選べます。外周リングは設定でオン・オフを切り替えられます。時刻の下にある10分割のバーは電池残量が20%以下になるとオレンジ色に変わります。
+Round Seven は、Pebble Round 2 専用のレトロなデジタル文字盤です。大きな7セグ数字で時刻を表示し、日付・曜日・歩数・電池残量をひと目で確認できます。上部には自分のロゴや好きな文字を入れられます。
+
+**[Pebble公式ストアからインストール](https://apps.repebble.com/9ba02e44625c45b98ac75cb3)**
+
+背景は黒と白、アクセントはモノクロを含む7色から選べます。GIFは設定例で、色は手動で切り替えます。外周リングは設定でオン・オフを切り替えられます。時刻の下にある10分割のバーは電池残量が20%以下になるとオレンジ色に変わります。
 
 スマホの Pebble アプリから Round Seven の設定を開き、上部の文字や歩数表示を変更して「時計に保存」を押してください。上部の文字は半角英数字・記号で10文字まで設定でき、空欄にすると非表示になります。
 

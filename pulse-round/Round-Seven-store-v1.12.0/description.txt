@@ -1,7 +1,10 @@
-Round Seven is a retro digital watchface for Pebble Round 2. The seven-segment digits stay in place as the time changes, with a fixed center colon and room around the edges. A bold weekday badge sits beside the date.
+Round Seven is a retro digital watchface for Pebble Round 2. Read the time in large seven-segment digits and put your own logo above the clock. A bold weekday badge, date, battery level and optional step count keep the essentials in view.
 
-Choose a black or white background and one of seven accent colors, including monochrome. Turn the outer ring on or off. A ten-segment battery bar below the time turns orange at 20% or less.
+Make it yours
+Choose a black or white background and one of seven accent colors, including monochrome. Turn the outer ring on or off. The animation shows color options you can select in settings.
 
-Choose custom text (up to 10 ASCII characters), a custom logo or no top label. Pick a PNG or JPEG up to 5 MB and preview it as an 80 × 18 monochrome image. Conversion happens on your phone. The original image is never uploaded. The winged 7 is an example of a custom logo. Show or hide your daily step count from Pebble Health. Step counts stay on the watch.
+Add a custom logo
+Under Top display, choose Custom logo and select a PNG or JPEG up to 5 MB. Preview the result, adjust the threshold and choose a color. Your phone converts the image to an 80 x 18 monochrome logo without uploading the original. The winged 7 is an example. You can also enter up to 10 ASCII characters or hide the label.
 
-Round Seven follows your 12- or 24-hour clock setting. Settings are available in English and Japanese.
+Daily details
+The ten-segment battery bar turns orange at 20% or less. Daily steps come from Pebble Health and stay on the watch. Round Seven follows your 12- or 24-hour clock setting. Settings are available in English and Japanese.
