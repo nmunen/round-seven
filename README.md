@@ -2,7 +2,7 @@
 
 Round Seven is a retro digital watchface by [nmunen](https://github.com/nmunen), designed for **Pebble Round 2**. Large seven-segment digits keep the time easy to read. Add your own logo, pick one of seven accent colors and see your daily steps and battery level at a glance.
 
-**[Install Round Seven from the Pebble Appstore](https://apps.repebble.com/9ba02e44625c45b98ac75cb3)** · [日本語](#日本語)
+**[Try the interactive watchface preview](https://nmunen.github.io/round-seven/)** · [Install from the Pebble Appstore](https://apps.repebble.com/9ba02e44625c45b98ac75cb3) · [日本語](#日本語)
 
 | Seven colors | Custom logo | White · steps off |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ The build produces `build/round-seven.pbw`.
 
 Round Seven は、Pebble Round 2 専用のレトロなデジタル文字盤です。大きな7セグ数字で時刻を表示し、日付・曜日・歩数・電池残量をひと目で確認できます。上部には自分のロゴや好きな文字を入れられます。
 
-**[Pebble公式ストアからインストール](https://apps.repebble.com/9ba02e44625c45b98ac75cb3)**
+**[7色とカスタムロゴをサイトで試す](https://nmunen.github.io/round-seven/ja/)** · [Pebble公式ストアからインストール](https://apps.repebble.com/9ba02e44625c45b98ac75cb3)
 
 背景は黒と白、アクセントはモノクロを含む7色から選べます。GIFは設定例で、色は手動で切り替えます。外周リングは設定でオン・オフを切り替えられます。時刻の下にある10分割のバーは電池残量が20%以下になるとオレンジ色に変わります。
 
